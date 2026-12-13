@@ -17,6 +17,14 @@ export const ORDER_TYPE_LABELS = {
   REMOTE: '远程'
 }
 
+export const TIME_EXPECT_LABELS = {
+  ASAP: '尽快',
+  TODAY: '今天',
+  TOMORROW: '明天',
+  THIS_WEEK: '本周内',
+  ANY: '不限'
+}
+
 export const USER_STATUS_LABELS = {
   NORMAL: '正常',
   BANNED: '已封禁',

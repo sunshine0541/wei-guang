@@ -22,6 +22,7 @@ public class AdminReportVO {
     private String targetContent;
     private String targetStatus;
     private Long targetUserId;
+    private String targetUserName;
     private Long reporterId;
     private String type;
     private String evidence;

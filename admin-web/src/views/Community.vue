@@ -316,7 +316,10 @@ async function load(page = 1) {
     total.value = data.total || 0
     if (!list.value.find((item) => item.id === selectedId.value)) {
       if (list.value.length) {
-        await openDetail(list.value[0])
+        const pending = list.value.find(
+          (item) => item.status === 'PENDING_MANUAL' || item.status === 'PENDING_REVIEW'
+        )
+        await openDetail(pending || list.value[0])
       } else {
         selectedId.value = null
         detail.post = null

@@ -32,14 +32,14 @@
             <span class="record-id">#{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型" width="108">
+        <el-table-column label="类型" width="98">
           <template #default="{ row }">
             <span class="wg-pill no-dot" :class="row.type === 'FEEDBACK' ? 'is-blue' : 'is-amber'">
               {{ APPEAL_TYPE_LABELS[row.type] || row.type }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="120">
           <template #default="{ row }">
             <span class="wg-pill" :class="'is-' + appealStatusTone(row.status)">
               {{ APPEAL_STATUS_LABELS[row.status] || row.status }}

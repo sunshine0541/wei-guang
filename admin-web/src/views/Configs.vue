@@ -28,38 +28,38 @@
       </div>
     </div>
 
-    <div class="table-card">
-      <el-table :data="filtered" v-loading="loading">
-        <el-table-column prop="key" label="配置项" width="250">
-          <template #default="{ row }">
-            <span class="config-key">{{ row.key }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="当前值" width="150">
-          <template #default="{ row }">
-            <span class="current-value">{{ row.value }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="defaultValue" label="默认值" width="130">
-          <template #default="{ row }">
-            <span class="muted">{{ row.defaultValue }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="valueRange" label="取值范围" width="170">
-          <template #default="{ row }">
-            <span class="muted">{{ row.valueRange }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="description" label="说明" min-width="230" show-overflow-tooltip />
-        <el-table-column label="更新时间" width="118">
-          <template #default="{ row }">{{ formatShort(row.updatedAt) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="80" fixed="right">
-          <template #default="{ row }">
+    <div class="config-panel" v-loading="loading">
+      <template v-if="visibleGroups.length">
+        <section v-for="group in visibleGroups" :key="group.key" class="config-group">
+          <div class="group-head">
+            <span class="group-title">{{ group.label }}</span>
+            <span class="group-count">{{ group.rows.length }} 项</span>
+            <span class="group-desc">{{ group.desc }}</span>
+          </div>
+          <div class="config-grid-head">
+            <span>配置项</span>
+            <span>当前值</span>
+            <span>默认值 / 取值范围</span>
+            <span>更新时间</span>
+            <span>操作</span>
+          </div>
+          <div v-for="row in group.rows" :key="row.key" class="config-row">
+            <div class="config-main">
+              <div class="config-desc" :title="row.description">{{ row.description }}</div>
+              <span class="config-key" :title="row.key">{{ row.key }}</span>
+            </div>
+            <div class="config-value" :class="{ 'is-long': isLongValue(row.value) }">{{ row.value }}</div>
+            <div class="config-meta">
+              <span>默认 <b>{{ row.defaultValue }}</b></span>
+              <span class="meta-sep">·</span>
+              <span>范围 {{ row.valueRange }}</span>
+            </div>
+            <span class="config-updated">{{ formatShort(row.updatedAt) }}</span>
             <span class="wg-link" @click="openEdit(row)">编辑</span>
-          </template>
-        </el-table-column>
-      </el-table>
+          </div>
+        </section>
+      </template>
+      <div v-else-if="!loading" class="config-empty">没有匹配的配置项</div>
     </div>
 
     <el-dialog v-model="dialogVisible" :title="`编辑配置 · ${current?.key || ''}`" width="520px">
@@ -93,11 +93,11 @@ import { listConfigs, updateConfig } from '../api/admin'
 import { formatShort } from '../utils/format'
 
 const GROUP_RULES = [
-  { key: 'order', label: '订单与求助', prefixes: ['order', 'urgency', 'help', 'content'] },
-  { key: 'user', label: '用户与激励', prefixes: ['credit', 'points', 'light', 'elder'] },
-  { key: 'ai', label: 'AI 与内容', prefixes: ['ai', 'community', 'notify'] },
-  { key: 'risk', label: '风控与限流', prefixes: ['risk', 'rate', 'cache', 'redis', 'privacy', 'compliance', 'abuse'] },
-  { key: 'system', label: '系统与存储', prefixes: ['storage', 'system', 'jwt'] }
+  { key: 'order', label: '订单与求助', desc: '超时、紧急度、内容长度与求助规则', prefixes: ['order', 'urgency', 'help', 'content'] },
+  { key: 'user', label: '用户与激励', desc: '微光值、积分、小憩与年长模式', prefixes: ['credit', 'points', 'light', 'elder'] },
+  { key: 'ai', label: 'AI 与内容', desc: '模型、审核、通知与社区内容', prefixes: ['ai', 'community', 'notify'] },
+  { key: 'risk', label: '风控与限流', desc: '限流、缓存、隐私、合规与风险保底', prefixes: ['risk', 'rate', 'cache', 'redis', 'privacy', 'compliance', 'abuse'] },
+  { key: 'system', label: '系统与存储', desc: '存储、配置刷新与登录凭证', prefixes: ['storage', 'system', 'jwt'] }
 ]
 
 const PREFIX_TO_GROUP = {}
@@ -144,6 +144,17 @@ const filtered = computed(() => {
     return (row.key || '').toLowerCase().includes(kw) || (row.description || '').toLowerCase().includes(kw)
   })
 })
+
+const visibleGroups = computed(() =>
+  GROUP_RULES.map((group) => ({
+    ...group,
+    rows: filtered.value.filter((row) => groupKeyOf(row.key) === group.key)
+  })).filter((group) => group.rows.length)
+)
+
+function isLongValue(value) {
+  return String(value || '').length > 18
+}
 
 async function load() {
   loading.value = true
@@ -233,28 +244,150 @@ onMounted(load)
   color: var(--wg-muted);
 }
 
-.table-card {
-  padding: 0 0 12px;
+.config-panel {
+  min-height: 160px;
   border: 1px solid var(--wg-line);
   border-radius: 12px;
   background: var(--wg-panel);
   overflow: hidden;
 }
 
-.config-key {
-  font-family: Consolas, 'Courier New', monospace;
-  font-size: 11.5px;
-  color: #6b5a48;
-  background: #f4efe6;
-  border-radius: 4px;
-  padding: 2px 6px;
+.config-group + .config-group {
+  border-top: 1px solid var(--wg-line);
 }
 
-.current-value {
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--wg-line-soft);
+  background: #faf6ef;
+}
+
+.group-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3b342d;
+}
+
+.group-count {
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #eee6da;
+  color: #958777;
+  font-size: 10.5px;
+}
+
+.group-desc {
+  min-width: 0;
+  overflow: hidden;
+  color: #a09384;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-grid-head,
+.config-row {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) 140px 220px 110px 48px;
+  align-items: center;
+  gap: 12px;
+  padding-right: 18px;
+  padding-left: 18px;
+}
+
+.config-grid-head {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--wg-line-soft);
+  color: #a09486;
+  font-size: 10.5px;
+  letter-spacing: 0.2px;
+}
+
+.config-row {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #f5efe7;
+  transition: background-color 0.15s ease;
+}
+
+.config-row:last-child {
+  border-bottom: 0;
+}
+
+.config-row:hover {
+  background: #fbf7f0;
+}
+
+.config-main {
+  min-width: 0;
+}
+
+.config-desc {
+  overflow: hidden;
+  color: #3d3730;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--wg-text);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-key {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #8c7b6a;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-value {
+  color: #3d3730;
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.config-value.is-long {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.config-meta {
+  color: #948777;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.config-meta b {
+  color: #716356;
+  font-weight: 500;
+}
+
+.meta-sep {
+  margin: 0 3px;
+}
+
+.config-updated {
+  color: #9a8d7f;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.config-empty {
+  padding: 40px;
+  color: #9a8d7f;
+  font-size: 12px;
+  text-align: center;
 }
 
 .muted {

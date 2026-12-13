@@ -1,4 +1,4 @@
-﻿# seed-check.ps1 - verify seed invariants against MySQL (docker container by default).
+# seed-check.ps1 - verify seed invariants against MySQL (docker container by default).
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\seed-check.ps1
 param(
     [string]$Container = "weiguang-mysql",
@@ -79,7 +79,11 @@ $checks = @(
     @{ name = "cancel pending sample"; expect = "1";
        sql = "SELECT COUNT(*) FROM help_order WHERE id=19 AND cancel_pending_by='REQUESTER' AND cancel_pending_deadline > NOW()" },
     @{ name = "cancel pending timeline"; expect = "1";
-       sql = "SELECT COUNT(*) FROM order_timeline WHERE order_id=19 AND event_type='CANCEL_REQUEST'" }
+       sql = "SELECT COUNT(*) FROM order_timeline WHERE order_id=19 AND event_type='CANCEL_REQUEST'" },
+    @{ name = "NEW_MESSAGE jump target valid"; expect = "0";
+       sql = "SELECT COUNT(*) FROM notification n WHERE n.type='NEW_MESSAGE' AND (n.jump_type<>'SESSION' OR n.jump_id IS NULL OR NOT EXISTS (SELECT 1 FROM chat_session s JOIN help_order o ON o.id=s.order_id WHERE s.order_id=n.jump_id AND s.round=o.current_round AND s.status='ACTIVE' AND (s.requester_id=n.user_id OR s.helper_id=n.user_id)))" },
+    @{ name = "unread session has NEW_MESSAGE"; expect = "0";
+       sql = "SELECT COUNT(*) FROM chat_session s WHERE s.status='ACTIVE' AND ((s.requester_unread>0 AND NOT EXISTS (SELECT 1 FROM notification n WHERE n.user_id=s.requester_id AND n.type='NEW_MESSAGE' AND n.jump_id=s.order_id AND n.is_read=0)) OR (s.helper_unread>0 AND NOT EXISTS (SELECT 1 FROM notification n WHERE n.user_id=s.helper_id AND n.type='NEW_MESSAGE' AND n.jump_id=s.order_id AND n.is_read=0)))" }
 )
 
 $failed = 0

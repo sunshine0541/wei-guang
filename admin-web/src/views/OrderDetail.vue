@@ -43,8 +43,8 @@
         <div class="info-list">
           <div class="info-row"><span>类型</span><b>{{ ORDER_TYPE_LABELS[order.orderType] }}</b></div>
           <div class="info-row"><span>急标</span><b>{{ order.urgentFlag === 1 ? '急' : '否' }}</b></div>
-          <div class="info-row"><span>紧急度</span><b>{{ order.urgencyScore }}</b></div>
-          <div class="info-row"><span>时间期望</span><b>{{ order.timeExpect || '—' }}</b></div>
+          <div class="info-row"><span>紧急度</span><b>{{ order.urgencyScore != null ? order.urgencyScore + ' 级' : '—' }}</b></div>
+          <div class="info-row"><span>时间期望</span><b>{{ TIME_EXPECT_LABELS[order.timeExpect] || order.timeExpect || '—' }}</b></div>
           <div class="info-row"><span>地址</span><b>{{ order.addressArea || '—' }} {{ order.addressDetail || '' }}</b></div>
           <div class="info-row"><span>发布</span><b>{{ formatDateTime(order.createdAt) }}</b></div>
           <div class="info-row"><span>待响应截止</span><b>{{ formatDateTime(order.publishDeadline) }}</b></div>
@@ -220,6 +220,7 @@ import {
   OPERATOR_ROLE_LABELS,
   ORDER_STATUS_LABELS,
   ORDER_TYPE_LABELS,
+  TIME_EXPECT_LABELS,
   TIMELINE_LABELS,
   USER_STATUS_LABELS
 } from '../utils/labels'

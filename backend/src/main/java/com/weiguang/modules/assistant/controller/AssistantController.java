@@ -31,9 +31,9 @@ public class AssistantController {
         this.assistantService = assistantService;
     }
 
-    /** 对话：问答、补槽、生成确认草稿 */
+    /** 对话：问答、补槽、生成确认草稿（按对话频率限流，不与发布限流共用 3 次/分） */
     @PostMapping("/chat")
-    @RateLimit(prefix = "rate:assistant:", limitKey = "rate.publish_per_minute")
+    @RateLimit(prefix = "rate:assistant:", limitKey = "rate.chat_per_minute")
     public Result<AssistantChatResponse> chat(@Valid @RequestBody AssistantChatRequest request) {
         return Result.ok(assistantService.chat(AuthContext.requireUid(), request));
     }

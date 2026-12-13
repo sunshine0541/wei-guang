@@ -76,37 +76,46 @@
       </view>
 
       <view id="wgOrderList" class="wg-section-title">附近邻居需要帮忙</view>
-      <view v-if="orders.length === 0" class="wg-empty">{{ emptyText }}</view>
-      <view v-for="order in orders" :key="order.id" class="wg-card" @click="openDetail(order.id)">
-        <view class="wg-card-head">
-          <text class="wg-subtitle">{{ order.title }}</text>
-          <text v-if="order.urgentFlag === 1" class="wg-urgent">急</text>
-        </view>
-        <view class="wg-label">
-          {{ typeLabel(order.orderType) }} · {{ timeLabel(order.timeExpect) }} · {{ order.createdAt }}
-        </view>
-        <!-- B：同区域距离粗算（暂不接地图，仅比对默认地址的小区/区域） -->
-        <view v-if="order.addressArea" class="wg-label">
-          地点：{{ order.addressArea }}
-          <text v-if="nearbyText(order)" class="wg-nearby"> · {{ nearbyText(order) }}</text>
-        </view>
-        <view class="wg-tags">
-          <text v-for="tag in order.tags" :key="tag" class="wg-tag">{{ tag }}</text>
-          <text v-if="order.extraTag" class="wg-tag wg-tag-extra">{{ order.extraTag }}</text>
-          <text v-if="order.mine" class="wg-tag wg-tag-mine">这是我发的</text>
-        </view>
-        <view class="wg-card-foot">
-          <WgImage
-            v-if="order.requester.avatarUrl"
-            class="wg-foot-avatar"
-            :src="order.requester.avatarUrl"
-            :width="28"
-            :height="28"
-            mode="aspectFill"
-          />
-          <text class="wg-label">{{ order.requester.nickname || '邻居' }} · 已有 {{ order.viewCount }} 位邻居看过</text>
+      <view v-if="listLoading" class="wg-skel order-skel">
+        <view v-for="n in 3" :key="'order-skel-' + n" class="order-skel-card">
+          <view class="wg-skel-line" style="width: 62%"></view>
+          <view class="wg-skel-line" style="width: 38%"></view>
+          <view class="wg-skel-block" style="height: 44px"></view>
         </view>
       </view>
+      <template v-else>
+        <view v-if="orders.length === 0" class="wg-empty">{{ emptyText }}</view>
+        <view v-for="order in orders" :key="order.id" class="wg-card" @click="openDetail(order.id)">
+          <view class="wg-card-head">
+            <text class="wg-subtitle">{{ order.title }}</text>
+            <text v-if="order.urgentFlag === 1" class="wg-urgent">急</text>
+          </view>
+          <view class="wg-label">
+            {{ typeLabel(order.orderType) }} · {{ timeLabel(order.timeExpect) }} · {{ order.createdAt }}
+          </view>
+          <!-- B：同区域距离粗算（暂不接地图，仅比对默认地址的小区/区域） -->
+          <view v-if="order.addressArea" class="wg-label">
+            地点：{{ order.addressArea }}
+            <text v-if="nearbyText(order)" class="wg-nearby"> · {{ nearbyText(order) }}</text>
+          </view>
+          <view class="wg-tags">
+            <text v-for="tag in order.tags" :key="tag" class="wg-tag">{{ tag }}</text>
+            <text v-if="order.extraTag" class="wg-tag wg-tag-extra">{{ order.extraTag }}</text>
+            <text v-if="order.mine" class="wg-tag wg-tag-mine">这是我发的</text>
+          </view>
+          <view class="wg-card-foot">
+            <WgImage
+              v-if="order.requester.avatarUrl"
+              class="wg-foot-avatar"
+              :src="order.requester.avatarUrl"
+              :width="28"
+              :height="28"
+              mode="aspectFill"
+            />
+            <text class="wg-label">{{ order.requester.nickname || '邻居' }} · 已有 {{ order.viewCount }} 位邻居看过</text>
+          </view>
+        </view>
+      </template>
 
       <view class="wg-btn" @click="goPublish">我要发布求助</view>
 
@@ -147,6 +156,9 @@ import EmergencyCard from '@/components/EmergencyCard.vue'
 import WgTabBar from '@/components/WgTabBar.vue'
 import WgImage from '@/components/WgImage.vue'
 
+const MIN_BOOTSTRAP_SKELETON_MS = 400
+const MIN_LIST_SKELETON_MS = 320
+
 export default {
   components: { EmergencyCard, WgTabBar, WgImage },
   data() {
@@ -181,6 +193,8 @@ export default {
       distanceSort: false,
       /** 列表请求序号：快速切筛选时丢弃旧响应 */
       orderSeq: 0,
+      /** 筛选/切换时的列表骨架屏 */
+      listLoading: false,
       /** AI 助手悬浮入口拖拽位置 */
       aiFabX: 0,
       aiFabY: 0,
@@ -262,6 +276,7 @@ export default {
         : 0
     },
     async bootstrap() {
+      const startedAt = Date.now()
       this.loading = true
       this.loadFailed = false
       this.retryVisible = false
@@ -299,22 +314,42 @@ export default {
           clearTimeout(this.retryTimer)
           this.retryTimer = null
         }
+        const remaining = MIN_BOOTSTRAP_SKELETON_MS - (Date.now() - startedAt)
+        if (remaining > 0) {
+          await new Promise((resolve) => setTimeout(resolve, remaining))
+        }
         this.loading = false
       }
     },
-    async loadOrders() {
+    async loadOrders(showSkeleton = false) {
       const seq = ++this.orderSeq
-      const result = await listOrders({
-        // 年长模式隐藏 Tab，固定展示全部求助（不能用 recommend，否则推荐为空时会误显示"没有求助"）
-        tab: this.userStore.isElder ? 'all' : this.tab,
-        orderType: this.orderType || undefined,
-        urgentOnly: this.urgentOnly ? true : undefined,
-        sort: this.distanceSort ? 'distance' : undefined
-      })
-      if (seq !== this.orderSeq) {
-        return
+      const startedAt = Date.now()
+      if (showSkeleton) {
+        this.listLoading = true
       }
-      this.orders = result.records || []
+      try {
+        const result = await listOrders({
+          // 年长模式隐藏 Tab，固定展示全部求助（不能用 recommend，否则推荐为空时会误显示"没有求助"）
+          tab: this.userStore.isElder ? 'all' : this.tab,
+          orderType: this.orderType || undefined,
+          urgentOnly: this.urgentOnly ? true : undefined,
+          sort: this.distanceSort ? 'distance' : undefined
+        })
+        if (seq !== this.orderSeq) {
+          return
+        }
+        this.orders = result.records || []
+      } finally {
+        if (seq === this.orderSeq) {
+          if (showSkeleton) {
+            const remaining = MIN_LIST_SKELETON_MS - (Date.now() - startedAt)
+            if (remaining > 0) {
+              await new Promise((resolve) => setTimeout(resolve, remaining))
+            }
+          }
+          this.listLoading = false
+        }
+      }
     },
     /** B：取本人默认地址的小区/区域（失败静默，仅影响"很近"提示） */
     async loadMyArea() {
@@ -363,7 +398,7 @@ export default {
         return
       }
       this.distanceSort = !this.distanceSort
-      this.loadOrders().catch((e) => console.error('[微光] 按距离排序失败', e))
+      this.loadOrders(true).catch((e) => console.error('[微光] 按距离排序失败', e))
     },
     /** 双角色概览：我发布的进行中 / 我接的单（复用 O5，失败静默） */
     async loadMyStat() {
@@ -414,15 +449,15 @@ export default {
         return
       }
       this.tab = tab
-      this.loadOrders()
+      this.loadOrders(true)
     },
     switchType(value) {
       this.orderType = value
-      this.loadOrders()
+      this.loadOrders(true)
     },
     toggleUrgent() {
       this.urgentOnly = !this.urgentOnly
-      this.loadOrders()
+      this.loadOrders(true)
     },
     typeLabel(type) {
       return ORDER_TYPE_LABELS[type] || type
@@ -560,6 +595,19 @@ export default {
   margin-bottom: var(--wg-space);
 }
 
+/* 列表切换时的卡片骨架，避免筛选后短暂空白 */
+.order-skel-card {
+  padding: var(--wg-space);
+  margin-bottom: var(--wg-gap);
+  border-radius: var(--wg-radius);
+  background-color: var(--wg-surface);
+  border: var(--wg-border);
+}
+
+.order-skel-card .wg-skel-block:last-child {
+  margin-bottom: 0;
+}
+
 /* 卡片底部发布者行 */
 .wg-card-foot {
   display: flex;
@@ -586,10 +634,12 @@ export default {
   display: flex;
   align-items: center;
   padding: 10px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
   border-radius: 999px;
   color: #ffffff;
-  background: var(--wg-primary, #7e9982);
-  box-shadow: 0 8px 18px rgba(126, 153, 130, 0.28);
+  background-color: var(--sg-mist-d, #4e6b78);
+  box-shadow: 0 8px 18px rgba(78, 107, 120, 0.28);
+  animation: wg-fab-float 3.6s ease-in-out infinite;
   touch-action: none;
   user-select: none;
 }

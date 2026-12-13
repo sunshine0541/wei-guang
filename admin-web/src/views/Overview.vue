@@ -3,16 +3,13 @@
     <div class="page-head">
       <div>
         <p class="greet">
-          下午好，{{ auth.username || '管理员' }}。今天有
+          {{ greeting }}，{{ auth.username || '管理员' }}。今天有
           <b>{{ todo.counts.reports }}</b> 条举报、<b>{{ todo.counts.appeals }}</b> 条申诉待处理。
         </p>
         <p class="date">{{ todayText }} · 微光社区互助</p>
       </div>
       <div class="head-tools">
-        <div class="range">
-          <button class="range-btn active">近 7 天</button>
-          <button class="range-btn" disabled title="当前接口只提供近 7 天数据">近 30 天</button>
-        </div>
+        <span class="range-note">统计区间 · 近 7 天</span>
       </div>
     </div>
 
@@ -196,7 +193,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AdminIcon from '../components/AdminIcon.vue'
 import { getOverview, listOrders } from '../api/admin'
@@ -212,11 +209,20 @@ const todo = useTodoStore()
 
 const data = ref({})
 const recent = ref([])
+let recentTimer = null
 
 const todayText = computed(() => {
   const now = new Date()
   const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()]
   return `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 ${week}`
+})
+
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 11) return '上午好'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
 })
 
 const kpis = [
@@ -412,6 +418,11 @@ onMounted(async () => {
   if (overviewResult.status === 'fulfilled') {
     data.value = overviewResult.value || {}
   }
+  recentTimer = window.setInterval(loadRecent, 30000)
+})
+
+onUnmounted(() => {
+  if (recentTimer) window.clearInterval(recentTimer)
 })
 </script>
 
@@ -446,36 +457,13 @@ onMounted(async () => {
   gap: 8px;
 }
 
-.range {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
+.range-note {
+  padding: 6px 10px;
   border: 1px solid var(--wg-line);
-  border-radius: 9px;
+  border-radius: 7px;
   background: #f9f5ee;
-}
-
-.range-btn {
-  height: 28px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 6px;
-  background: none;
   color: var(--wg-muted);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.range-btn.active {
-  background: var(--wg-panel);
-  color: var(--wg-text);
-  font-weight: 500;
-  box-shadow: 0 1px 2px rgba(46, 42, 38, 0.06);
-}
-
-.range-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+  font-size: 11.5px;
 }
 
 .kpi-grid {

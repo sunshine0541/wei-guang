@@ -50,6 +50,17 @@ public class MockAiService implements AiService {
             result.setReason("看起来是跑腿类的小事");
             return result;
         }
+        // 家电/居家维修：明确归为上门，避免“热水器坏了”被默认判成远程
+        if (containsAny(content, "热水器", "热水壶", "家电", "电器", "电视", "冰箱", "洗衣机",
+                "空调", "风扇", "灯泡", "灯不亮", "漏水", "堵塞", "维修", "修理")) {
+            result.setOrderType("HOME_VISIT");
+            result.setTags(List.of("维修"));
+            result.setUrgencySuggest("NORMAL");
+            result.setTitle(truncate(content, TITLE_MAX_LENGTH));
+            result.setConfidence(0.75);
+            result.setReason("看起来是家电维修类的小事");
+            return result;
+        }
         if (containsAny(content, "手机", "视频", "扫码")) {
             result.setOrderType("REMOTE");
             result.setTags(List.of("教学"));
@@ -150,7 +161,8 @@ public class MockAiService implements AiService {
         boolean publishIntent = containsAny(content,
                 "发布求助", "发求助", "帮我发", "我要发布", "我想发布", "需要帮助", "需要人帮", "想请人", "帮我找");
         boolean looksLikeRequest = content.length() >= 4
-                && containsAny(content, "漏水", "灯不亮", "搬", "陪", "教我用", "取", "买", "修", "打扫", "医院", "药", "照顾")
+                && containsAny(content, "漏水", "灯不亮", "搬", "陪", "教我用", "取", "买", "修", "打扫", "医院", "药", "照顾",
+                        "热水器", "热水壶", "家电", "电器", "坏了", "坏", "维修", "修理", "不亮", "堵")
                 && !containsAny(content, "怎么", "如何", "为什么", "？", "?");
         if (publishIntent || looksLikeRequest) {
             String publishText = content.replaceFirst(

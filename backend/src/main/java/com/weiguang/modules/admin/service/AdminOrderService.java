@@ -107,11 +107,33 @@ public class AdminOrderService {
     /** GET /admin/orders 列表（状态/类型/关键词/风险筛选，分页） */
     public PageVO<AdminOrderVO> list(String status, String orderType, String keyword, String riskStatus,
                                      Long page, Long pageSize) {
+        String kw = keyword == null ? "" : keyword.trim();
+        boolean hasKeyword = !kw.isBlank();
+        Long orderId = hasKeyword && kw.matches("\\d+") ? Long.valueOf(kw) : null;
+        List<Long> userIds = List.of();
+        if (hasKeyword && orderId == null) {
+            userIds = userProfileMapper.selectList(Wrappers.<UserProfile>lambdaQuery()
+                            .like(UserProfile::getNickname, kw))
+                    .stream().map(UserProfile::getUserId).toList();
+        }
+        List<Long> matchedUserIds = userIds;
         var wrapper = Wrappers.<HelpOrder>lambdaQuery()
                 .eq(status != null && !status.isBlank(), HelpOrder::getStatus, status)
                 .eq(orderType != null && !orderType.isBlank(), HelpOrder::getOrderType, orderType)
-                .like(keyword != null && !keyword.isBlank(), HelpOrder::getTitle, keyword)
+                .orderByDesc(HelpOrder::getCreatedAt)
                 .orderByDesc(HelpOrder::getId);
+        if (hasKeyword) {
+            wrapper.and(w -> {
+                if (orderId != null) {
+                    w.eq(HelpOrder::getId, orderId).or();
+                }
+                w.like(HelpOrder::getTitle, kw).or().like(HelpOrder::getDescription, kw);
+                if (!matchedUserIds.isEmpty()) {
+                    w.or().in(HelpOrder::getRequesterId, matchedUserIds)
+                            .or().in(HelpOrder::getHelperId, matchedUserIds);
+                }
+            });
+        }
         // 风险筛选：已核实可直接 SQL 分页；存疑先按「已完成 + 未核实 + 有时间戳 + 用时 < 最大保底」缩小候选
         if ("REVIEWED".equals(riskStatus)) {
             wrapper.isNotNull(HelpOrder::getRiskReviewedAt);

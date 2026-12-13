@@ -24,7 +24,7 @@
             {{ user.uiMode === 'ELDER' ? '年长模式' : '普通模式' }}
           </span>
         </div>
-        <p class="hero-meta">uid {{ user.id }} · {{ user.openid }}</p>
+        <p class="hero-meta">uid {{ user.id }} · {{ user.openid || '未绑定微信' }}</p>
       </div>
     </div>
 

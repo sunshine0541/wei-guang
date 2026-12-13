@@ -24,17 +24,17 @@
 
     <div class="table-card">
       <el-table :data="list" v-loading="loading">
-        <el-table-column prop="id" label="ID" width="64">
+        <el-table-column prop="id" label="ID" width="56">
           <template #default="{ row }">
             <span class="record-id">#{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="目标" width="104">
+        <el-table-column label="目标" width="96">
           <template #default="{ row }">
             <span class="wg-pill is-gray no-dot">{{ targetLabel(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="被举报内容" min-width="260">
+        <el-table-column label="被举报内容" min-width="200">
           <template #default="{ row }">
             <div class="content-cell">
               <span class="content-title">{{ row.targetTitle || targetLabel(row) }}</span>
@@ -42,32 +42,32 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="targetUserId" label="被上报人" width="96">
+        <el-table-column prop="targetUserId" label="被上报人" width="88">
           <template #default="{ row }">
-            <span>{{ row.targetUserId ? 'uid ' + row.targetUserId : '—' }}</span>
+            <span>{{ row.targetUserName || (row.targetUserId ? 'uid ' + row.targetUserId : '—') }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="举报理由" min-width="190">
+        <el-table-column label="举报理由" min-width="140">
           <template #default="{ row }">
             <span class="reason-text">{{ row.evidence || '—' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="104">
+        <el-table-column label="状态" width="96">
           <template #default="{ row }">
             <span class="wg-pill" :class="'is-' + reportStatusTone(row.status)">
               {{ REPORT_STATUS_LABELS[row.status] || row.status }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="联动" width="100">
+        <el-table-column label="联动" width="80">
           <template #default="{ row }">
             <span class="muted">{{ actionLabel(row.action) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="上报时间" width="118">
+        <el-table-column label="上报时间" width="110">
           <template #default="{ row }">{{ formatShort(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="132" fixed="right">
+        <el-table-column label="操作" width="120" fixed="right">
           <template #default="{ row }">
             <div class="row-actions">
               <span v-if="row.status === 'PENDING'" class="wg-link" @click="openHandle(row)">处置</span>
@@ -93,7 +93,7 @@
     <el-dialog v-model="dialogVisible" title="上报处置" width="560px">
       <div class="dialog-target">
         <span class="wg-pill is-gray no-dot">{{ targetLabel(currentRow || {}) }}</span>
-        <p>{{ (currentRow && (currentRow.targetTitle || currentRow.evidence)) || '—' }}</p>
+        <p>{{ (currentRow && (currentRow.targetContent || currentRow.targetTitle || currentRow.evidence)) || '—' }}</p>
       </div>
       <el-form :model="form" label-width="92px">
         <el-form-item label="处置结果">
@@ -159,6 +159,7 @@ const submitting = ref(false)
 const currentId = ref(null)
 const currentRow = ref(null)
 const form = reactive({ result: 'CONFIRMED', note: '', action: 'NONE', creditDelta: -20 })
+let loadSeq = 0
 
 function actionLabel(action) {
   return { NONE: '无', CREDIT_MINUS: '微光值扣减', BAN: '封禁' }[action] || action || '—'
@@ -187,15 +188,17 @@ function pickStatus(status) {
 
 async function load(page) {
   query.page = page || query.page
+  const seq = ++loadSeq
   loading.value = true
   try {
     const data = await listReports({ status: query.status || undefined, page: query.page, pageSize: query.pageSize })
+    if (seq !== loadSeq) return
     list.value = data.records || []
     total.value = data.total || 0
   } catch (e) {
     // 请求层已提示，保留旧列表
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 

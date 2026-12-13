@@ -534,10 +534,12 @@ export default {
 
 <style lang="scss">
 /* B：底部固定区整体加深，与可滑动消息区形成区分 */
+/* 全宽贴底：抵消 .wg-page 的四周内边距，让底色铺满屏幕左右与底部；内部内容仍与页面栅格对齐 */
 .wg-chat-bottom {
   background-color: #e9e6df;
-  border-radius: 14px 14px 0 0;
-  padding: 10px var(--wg-space) var(--wg-space);
+  border-radius: var(--wg-radius) var(--wg-radius) 0 0;
+  margin: 0 calc(-1 * var(--wg-gap)) calc(-1 * var(--wg-gap));
+  padding: 10px var(--wg-gap) calc(var(--wg-gap) + env(safe-area-inset-bottom));
 }
 
 .wg-load-older {
@@ -569,6 +571,7 @@ export default {
 .wg-msg-row {
   display: flex;
   margin-bottom: 12px;
+  animation: wg-bubble-in 260ms var(--wg-ease-out) both;
 }
 
 .wg-msg-mine {

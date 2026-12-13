@@ -47,6 +47,9 @@ page {
   --wg-shadow-none: none;
   --wg-btn-min-height: 50px;
   --wg-border: 1px solid var(--wg-line);
+  --wg-motion-fast: 200ms;
+  --wg-motion-enter: 320ms;
+  --wg-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   background-color: var(--wg-bg);
   color: var(--wg-text);
@@ -93,8 +96,32 @@ page {
 
 /* 统一微动效（普通模式；年长与关闭态自动静默） */
 @keyframes wg-fade-up {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* 聊天气泡：新消息从下方轻轻弹入 */
+@keyframes wg-bubble-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 未读红点：缓慢呼吸，提示但不抢主内容 */
+@keyframes wg-dot-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(181, 113, 106, 0.35); }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 5px rgba(181, 113, 106, 0); }
+}
+
+/* AI 悬浮入口：轻微上下浮动，与普通内容区分 */
+@keyframes wg-fab-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* 骨架屏：从左到右的微光扫过 */
+@keyframes wg-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }
 
 /* ============================ 布局 ============================ */
@@ -105,6 +132,44 @@ page {
   background-color: var(--wg-bg);
   color: var(--wg-text);
   font-size: var(--wg-font-base);
+}
+
+/* 普通模式：页面首屏的主要块面依次入场，交互控件保留轻量过渡 */
+.wg-page > .wg-card,
+.wg-page > .wg-hero,
+.wg-page > .wg-notice,
+.wg-page > .wg-seg,
+.wg-page > .wg-filter,
+.wg-page > .wg-section-title,
+.wg-page > .wg-empty {
+  animation: wg-fade-up var(--wg-motion-enter) var(--wg-ease-out) both;
+}
+
+.wg-btn,
+.wg-chip,
+.wg-seg-item,
+.wg-tile,
+.wg-tabbar-item,
+.option {
+  transition:
+    background-color var(--wg-motion-fast) var(--wg-ease-out),
+    color var(--wg-motion-fast) var(--wg-ease-out),
+    border-color var(--wg-motion-fast) var(--wg-ease-out),
+    box-shadow var(--wg-motion-fast) var(--wg-ease-out),
+    transform var(--wg-motion-fast) var(--wg-ease-out);
+}
+
+.wg-btn:active,
+.wg-chip:active,
+.wg-seg-item:active,
+.wg-tile:active,
+.option:active {
+  transform: scale(0.97);
+}
+
+.wg-dot,
+.wg-tabbar-dot {
+  animation: wg-dot-pulse 2.4s var(--wg-ease-out) infinite;
 }
 
 /* 有底部导航的页面：给内容留出导航栏高度 + 安全区 */
@@ -550,15 +615,19 @@ page {
 .wg-skel-line {
   height: 12px;
   border-radius: 6px;
-  background-color: var(--wg-surface3);
   margin-bottom: 8px;
+  background: linear-gradient(90deg, var(--wg-surface3) 25%, var(--wg-surface) 37%, var(--wg-surface3) 63%);
+  background-size: 400% 100%;
+  animation: wg-shimmer 1.35s ease-in-out infinite;
 }
 
 .wg-skel-block {
   height: 56px;
   border-radius: var(--wg-radius-sm);
-  background-color: var(--wg-surface3);
   margin-bottom: var(--wg-space);
+  background: linear-gradient(90deg, var(--wg-surface3) 25%, var(--wg-surface) 37%, var(--wg-surface3) 63%);
+  background-size: 400% 100%;
+  animation: wg-shimmer 1.35s ease-in-out infinite;
 }
 
 /* ============================ 自绘遮罩弹窗（adaptation：showModal 限 4 字） ============================ */

@@ -52,7 +52,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="模式" width="80">
+        <el-table-column label="模式" width="92">
           <template #default="{ row }">
             <span class="wg-pill no-dot" :class="row.uiMode === 'ELDER' ? 'is-amber' : 'is-gray'">
               {{ row.uiMode === 'ELDER' ? '年长' : '普通' }}
@@ -74,7 +74,12 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="openid" label="openid" min-width="170" show-overflow-tooltip />
+        <el-table-column label="OpenID" min-width="170" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row.openid" class="openid-text">{{ row.openid }}</span>
+            <span v-else class="muted">未绑定</span>
+          </template>
+        </el-table-column>
         <el-table-column label="注册时间" width="118">
           <template #default="{ row }">{{ formatShort(row.createdAt) }}</template>
         </el-table-column>
@@ -225,6 +230,12 @@ onMounted(() => load(1))
 .credit-value {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+}
+
+.openid-text {
+  color: var(--wg-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
 }
 
 .pager {

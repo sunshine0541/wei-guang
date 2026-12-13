@@ -6,6 +6,8 @@ import com.weiguang.common.error.ErrorCode;
 import com.weiguang.common.exception.BizException;
 import com.weiguang.common.result.PageVO;
 import com.weiguang.common.util.PageUtils;
+import com.weiguang.modules.chat.entity.ChatMessage;
+import com.weiguang.modules.chat.mapper.ChatMessageMapper;
 import com.weiguang.modules.community.entity.CommunityComment;
 import com.weiguang.modules.community.entity.CommunityPost;
 import com.weiguang.modules.community.mapper.CommunityCommentMapper;
@@ -17,7 +19,9 @@ import com.weiguang.modules.report.dto.ReportHandleRequest;
 import com.weiguang.modules.report.entity.Report;
 import com.weiguang.modules.report.mapper.ReportMapper;
 import com.weiguang.modules.user.entity.User;
+import com.weiguang.modules.user.entity.UserProfile;
 import com.weiguang.modules.user.mapper.UserMapper;
+import com.weiguang.modules.user.mapper.UserProfileMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,19 +47,25 @@ public class ReportService {
     private final CreditService creditService;
     private final CommunityPostMapper communityPostMapper;
     private final CommunityCommentMapper communityCommentMapper;
+    private final ChatMessageMapper chatMessageMapper;
+    private final UserProfileMapper userProfileMapper;
 
     public ReportService(ReportMapper reportMapper,
                          UserMapper userMapper,
                          NotifyService notifyService,
                          CreditService creditService,
                          CommunityPostMapper communityPostMapper,
-                         CommunityCommentMapper communityCommentMapper) {
+                         CommunityCommentMapper communityCommentMapper,
+                         ChatMessageMapper chatMessageMapper,
+                         UserProfileMapper userProfileMapper) {
         this.reportMapper = reportMapper;
         this.userMapper = userMapper;
         this.notifyService = notifyService;
         this.creditService = creditService;
         this.communityPostMapper = communityPostMapper;
         this.communityCommentMapper = communityCommentMapper;
+        this.chatMessageMapper = chatMessageMapper;
+        this.userProfileMapper = userProfileMapper;
     }
 
     /** 管理端上报列表（状态筛选可选，按时间倒序） */
@@ -74,15 +84,31 @@ public class ReportService {
                 .filter(r -> "COMMENT".equals(r.getTargetType()))
                 .map(Report::getTargetId)
                 .collect(Collectors.toSet());
+        Set<Long> messageIds = result.getRecords().stream()
+                .filter(r -> "ORDER".equals(r.getTargetType()))
+                .map(Report::getMessageId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> targetUserIds = result.getRecords().stream()
+                .map(Report::getTargetUserId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
         Map<Long, CommunityComment> comments = commentIds.isEmpty() ? Map.of()
                 : communityCommentMapper.selectBatchIds(commentIds).stream()
                 .collect(Collectors.toMap(CommunityComment::getId, Function.identity()));
+        Map<Long, ChatMessage> messages = messageIds.isEmpty() ? Map.of()
+                : chatMessageMapper.selectBatchIds(messageIds).stream()
+                .collect(Collectors.toMap(ChatMessage::getId, Function.identity()));
+        Map<Long, UserProfile> profiles = targetUserIds.isEmpty() ? Map.of()
+                : userProfileMapper.selectList(Wrappers.<UserProfile>lambdaQuery()
+                        .in(UserProfile::getUserId, targetUserIds)).stream()
+                .collect(Collectors.toMap(UserProfile::getUserId, Function.identity()));
         postIds.addAll(comments.values().stream().map(CommunityComment::getPostId).collect(Collectors.toSet()));
         Map<Long, CommunityPost> posts = postIds.isEmpty() ? Map.of()
                 : communityPostMapper.selectBatchIds(postIds).stream()
                 .collect(Collectors.toMap(CommunityPost::getId, Function.identity()));
 
-        return PageVO.of(result.convert(report -> toVO(report, posts, comments)));
+        return PageVO.of(result.convert(report -> toVO(report, posts, comments, messages, profiles)));
     }
 
     /**
@@ -168,7 +194,8 @@ public class ReportService {
     }
 
     private AdminReportVO toVO(Report report, Map<Long, CommunityPost> posts,
-                               Map<Long, CommunityComment> comments) {
+                               Map<Long, CommunityComment> comments, Map<Long, ChatMessage> messages,
+                               Map<Long, UserProfile> profiles) {
         AdminReportVO vo = new AdminReportVO();
         vo.setId(report.getId());
         vo.setOrderId(report.getOrderId());
@@ -176,6 +203,10 @@ public class ReportService {
         vo.setTargetType(report.getTargetType());
         vo.setTargetId(report.getTargetId());
         vo.setTargetUserId(report.getTargetUserId());
+        UserProfile targetProfile = report.getTargetUserId() == null ? null : profiles.get(report.getTargetUserId());
+        if (targetProfile != null) {
+            vo.setTargetUserName(targetProfile.getNickname());
+        }
         vo.setReporterId(report.getReporterId());
         vo.setType(report.getType());
         vo.setEvidence(report.getEvidence());
@@ -203,6 +234,12 @@ public class ReportService {
                 if (post != null) {
                     vo.setTargetTitle(post.getTitle());
                 }
+            }
+        } else if ("ORDER".equals(report.getTargetType())) {
+            ChatMessage message = report.getMessageId() == null ? null : messages.get(report.getMessageId());
+            if (message != null) {
+                vo.setTargetTitle("聊天消息");
+                vo.setTargetContent(message.getContent());
             }
         }
         return vo;

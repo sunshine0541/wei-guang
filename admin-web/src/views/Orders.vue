@@ -31,14 +31,6 @@
         </button>
       </div>
       <div class="filter-row">
-        <el-input
-          v-model="query.keyword"
-          class="search-input"
-          placeholder="搜索求助标题关键词"
-          clearable
-          @keyup.enter="load(1)"
-          @clear="load(1)"
-        />
         <el-select v-model="query.orderType" class="type-select" placeholder="全部类型" clearable @change="load(1)">
           <el-option v-for="(label, value) in ORDER_TYPE_LABELS" :key="value" :label="label" :value="value" />
         </el-select>
@@ -61,13 +53,13 @@
         @row-click="onRowClick"
         @selection-change="onSelectionChange"
       >
-        <el-table-column type="selection" width="44" />
-        <el-table-column prop="id" label="ID" width="66">
+        <el-table-column type="selection" width="36" />
+        <el-table-column prop="id" label="ID" width="64">
           <template #default="{ row }">
             <span class="order-id">#{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="求助标题" min-width="220">
+        <el-table-column label="求助标题" min-width="170">
           <template #default="{ row }">
             <div class="title-cell">
               <span class="title-text">{{ row.title }}</span>
@@ -75,10 +67,10 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="类型" width="92">
+        <el-table-column label="类型" width="96">
           <template #default="{ row }">{{ ORDER_TYPE_LABELS[row.orderType] || row.orderType }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="128">
+        <el-table-column label="状态" width="96">
           <template #default="{ row }">
             <div class="status-cell">
               <span class="wg-pill" :class="'is-' + orderStatusTone(row.status)">
@@ -88,7 +80,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="双方" width="140">
+        <el-table-column label="双方" width="92">
           <template #default="{ row }">
             <div class="people-cell">
               <span>{{ row.requesterNickname || '—' }}</span>
@@ -96,7 +88,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="用时 / 保底" width="120">
+        <el-table-column label="用时/保底" width="100">
           <template #default="{ row }">
             <div v-if="row.durationMinutes !== null && row.durationMinutes !== undefined" class="duration-cell">
               <span>{{ row.durationMinutes }} / {{ row.minMinutes }} 分</span>
@@ -112,7 +104,7 @@
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="风险" width="94">
+        <el-table-column label="风险" width="80">
           <template #default="{ row }">
             <span v-if="riskLabel(row)" class="wg-pill" :class="'is-' + riskTone(row)">{{ riskLabel(row) }}</span>
             <span v-else class="muted">—</span>
@@ -121,7 +113,7 @@
         <el-table-column label="发布时间" width="118">
           <template #default="{ row }">{{ formatShort(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="148" fixed="right">
+        <el-table-column label="操作" width="108" fixed="right">
           <template #default="{ row }">
             <div class="row-actions" @click.stop>
               <span class="wg-link" @click="openDrawer(row)">详情</span>
@@ -192,7 +184,7 @@
           <section class="drawer-section">
             <h4>求助信息</h4>
             <div class="kv"><span>描述</span><b>{{ detail.description || '—' }}</b></div>
-            <div class="kv"><span>时间期望</span><b>{{ detail.timeExpect || '—' }}</b></div>
+            <div class="kv"><span>时间期望</span><b>{{ TIME_EXPECT_LABELS[detail.timeExpect] || detail.timeExpect || '—' }}</b></div>
             <div class="kv"><span>地址</span><b>{{ detail.addressArea || '—' }} {{ detail.addressDetail || '' }}</b></div>
             <div class="kv"><span>标签</span><b>{{ (detail.tags || []).join('、') || '—' }}</b></div>
             <div class="kv"><span>轮次 / 释放</span><b>{{ detail.currentRound }} 轮 / {{ detail.releaseCount }} 次</b></div>
@@ -253,6 +245,7 @@ import {
   OPERATOR_ROLE_LABELS,
   ORDER_STATUS_LABELS,
   ORDER_TYPE_LABELS,
+  TIME_EXPECT_LABELS,
   TIMELINE_LABELS
 } from '../utils/labels'
 import { formatShort } from '../utils/format'
@@ -338,6 +331,9 @@ function reset() {
   query.orderType = ''
   query.keyword = ''
   riskFilter.value = ''
+  if (route.query.keyword) {
+    router.replace({ path: '/orders' })
+  }
   load(1)
 }
 

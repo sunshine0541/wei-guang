@@ -762,7 +762,8 @@ INSERT INTO `notification` (`user_id`, `type`, `title`, `content`, `jump_type`, 
 (1, 'SETTLED',         '这次帮助完成了', '"教我在网上交水电费"已圆满完成，感谢您的信任',                            'ORDER',   8,    1, NOW() - INTERVAL 1 HOUR),
 (1, 'POINTS_CREDITED', '荣誉积分到账', '您获得了 10 荣誉积分，感谢您的善意',                                                  'NONE',    NULL, 1, NOW() - INTERVAL 1 HOUR),
 (1, 'CREDIT_CHANGED',  '微光值变动', '您的微光值有变动，去看看明细吧',                                               'NONE',    NULL, 1, NOW() - INTERVAL 1 HOUR),
-(1, 'NEW_MESSAGE',     '新消息', '陈志远 给您发来新消息，去看看吧',                                                    'SESSION', 3,    0, NOW() - INTERVAL 35 MINUTE),
+(1, 'NEW_MESSAGE',     '新消息', '陈志远 给您发来新消息，去看看吧',                                                    'SESSION', 6,    0, NOW() - INTERVAL 35 MINUTE),
+(7, 'NEW_MESSAGE',     '新消息', '刘建军 给您发来新消息，去看看吧',                                                    'SESSION', 20,   0, NOW() - INTERVAL 1 HOUR),
 (1, 'CONFIRM_REQUEST', '对方标记了完成', '陈志远 说"卫生间的灯不亮了"已经完成啦，请您确认一下',                       'ORDER',   6,    0, NOW() - INTERVAL 30 MINUTE),
 (1, 'ACCEPTED',        '有人来接您的求助啦', '陈志远 愿意帮您"想请人搭把手做家务"，去打个招呼吧',                      'ORDER',   4,    0, NOW() - INTERVAL 30 MINUTE),
 (8, 'CANCEL_NOTICE',   '求助已取消', '您正在帮忙的"想把窗帘拆下来洗洗"已被取消，辛苦了，去看看吧',                        'ORDER',   9,    0, NOW() - INTERVAL 4 DAY),
@@ -795,7 +796,7 @@ INSERT INTO `community_post`
 (0, 'OFFICIAL', '防诈小提醒', '邻里帮忙不涉及转账、代付、垫付。遇到有人让您先转钱、要验证码或银行卡，请先停下来，和家人或管理员说一声。', NULL, 'PUBLISHED', 0, NULL, 2, 2, NOW() - INTERVAL 1 DAY),
 (5, 'NORMAL', '楼下的桂花开了', '今天下楼晒太阳，闻到桂花香了。谁家有多的小凳子，想借一张在树下坐坐。', NULL, 'PUBLISHED', 0, NULL, 2, 2, NOW() - INTERVAL 5 HOUR),
 (7, 'STORY', '一束光，从屏幕那头照进来', '想学发语音，小刘在手机上一句句教我。现在我给老姐妹发语音，一点不费劲了。他说不用谢，以后有事再叫他。', NULL, 'PUBLISHED', 0, NULL, 2, 2, NOW() - INTERVAL 26 HOUR),
-(9, 'NORMAL', '有人一起晨练吗', '想找几位邻居每天早上在小区花园一起走走，七点出发，走半小时。', NULL, 'PENDING_MANUAL', 0, '本地命中：垫付', 0, 0, NOW() - INTERVAL 40 MINUTE),
+(9, 'NORMAL', '有人一起晨练吗', '想找几位邻居每天早上在小区花园一起走走，七点出发，走半小时。', NULL, 'PENDING_MANUAL', 0, '涉及线下集合，建议人工确认', 0, 0, NOW() - INTERVAL 40 MINUTE),
 (6, 'NORMAL', '私下交易信息', '有需要买保健品的可以加微信私下交易，价格好商量。', NULL, 'REJECTED', 0, '内容含私下交易信息', 0, 0, NOW() - INTERVAL 3 DAY);
 
 INSERT INTO `community_comment` (`post_id`, `author_id`, `content`, `status`, `created_at`) VALUES

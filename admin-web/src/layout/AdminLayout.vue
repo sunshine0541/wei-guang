@@ -54,7 +54,9 @@
         <div class="header-actions">
           <span class="date">{{ todayText }}</span>
           <div class="search">
-            <AdminIcon name="search" :size="14" />
+            <button class="search-btn" type="button" title="搜索订单" aria-label="搜索订单" @click="onSearch">
+              <AdminIcon name="search" :size="14" />
+            </button>
             <input
               v-model="searchKeyword"
               type="text"
@@ -62,10 +64,50 @@
               @keyup.enter="onSearch"
             />
           </div>
-          <button class="icon-btn" title="查看待办" @click="router.push('/overview')">
-            <AdminIcon name="bell" :size="16" />
-            <i v-if="todo.total" class="dot"></i>
-          </button>
+          <el-popover
+            v-model:visible="notifyVisible"
+            placement="bottom-end"
+            :width="360"
+            trigger="click"
+            popper-class="notify-popover"
+            @show="onNotifyShow"
+          >
+            <template #reference>
+              <button class="icon-btn" title="待办提醒" aria-label="待办提醒">
+                <AdminIcon name="bell" :size="16" />
+                <i v-if="todo.total" class="dot"></i>
+              </button>
+            </template>
+            <div class="notify-head">
+              <div>
+                <b>待办提醒</b>
+                <span>{{ todo.total }} 项待处理</span>
+              </div>
+              <button class="notify-refresh" type="button" :disabled="todo.loading" @click="todo.load(true)">
+                <AdminIcon name="refresh" :size="13" />
+              </button>
+            </div>
+            <div v-if="todo.total" class="notify-list">
+              <button
+                v-for="item in notifyGroups"
+                :key="item.key"
+                class="notify-item"
+                type="button"
+                @click="goTodo(item.path)"
+              >
+                <span class="notify-icon" :class="'tone-' + item.tone">
+                  <AdminIcon :name="item.icon" :size="15" />
+                </span>
+                <span class="notify-main">
+                  <b>{{ item.label }}</b>
+                  <small>{{ item.count }} 项待处理</small>
+                </span>
+                <AdminIcon name="chevronRight" :size="14" />
+              </button>
+            </div>
+            <p v-else class="notify-empty">暂无待办，所有队列都清空了。</p>
+            <p class="notify-foot">点击分类进入对应处置队列</p>
+          </el-popover>
         </div>
       </header>
 
@@ -77,7 +119,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminIcon from '../components/AdminIcon.vue'
 import { useAuthStore } from '../store/auth'
@@ -88,6 +130,14 @@ const router = useRouter()
 const auth = useAuthStore()
 const todo = useTodoStore()
 const searchKeyword = ref('')
+const notifyVisible = ref(false)
+
+const notifyGroups = computed(() => [
+  { key: 'reports', label: '待处置举报', icon: 'shield', tone: 'clay', count: todo.counts.reports || 0, path: '/reports' },
+  { key: 'appeals', label: '待处理申诉', icon: 'scale', tone: 'amber', count: todo.counts.appeals || 0, path: '/appeals' },
+  { key: 'posts', label: '待审核动态', icon: 'message', tone: 'green', count: todo.counts.posts || 0, path: '/community' },
+  { key: 'risk', label: '存疑订单', icon: 'alert', tone: 'red', count: todo.counts.risk || 0, path: '/orders' }
+].filter((item) => item.count > 0))
 
 const NAV = [
   {
@@ -132,7 +182,7 @@ const pageMeta = computed(() => {
     '/overview': { title: '工作台', sub: '今天要处理的事，都在这里' },
     '/orders': { title: '求助 / 订单管理', sub: '跟踪发布、接单、服务与完成' },
     '/community': { title: '社区审核', sub: '动态审核、评论与举报联动' },
-    '/reports': { title: '上报处置', sub: '防诈上报与内容举报的处置队列' },
+    '/reports': { title: '举报处置', sub: '防诈上报与内容举报的处置队列' },
     '/appeals': { title: '申诉 / 反馈处理', sub: '仲裁落回与用户反馈回复' },
     '/users': { title: '用户管理', sub: '账号状态、微光值与明细' },
     '/configs': { title: '配置管理', sub: '业务参数修改，保存即生效' }
@@ -158,6 +208,15 @@ function go(path) {
   router.push(path)
 }
 
+function goTodo(path) {
+  notifyVisible.value = false
+  go(path)
+}
+
+function onNotifyShow() {
+  todo.load(true)
+}
+
 function onSearch() {
   const keyword = searchKeyword.value.trim()
   if (!keyword) return
@@ -169,6 +228,14 @@ function onLogout() {
   todo.$reset()
   router.push('/login')
 }
+
+watch(
+  () => route.query.keyword,
+  (value) => {
+    searchKeyword.value = typeof value === 'string' ? value : ''
+  },
+  { immediate: true }
+)
 
 onMounted(() => {
   todo.load()
@@ -421,12 +488,25 @@ onMounted(() => {
   position: relative;
 }
 
-.search :deep(svg) {
+.search-btn {
   position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
+  left: 3px;
+  top: 3px;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
   color: var(--wg-muted-light);
+  cursor: pointer;
+}
+
+.search-btn:hover {
+  color: var(--wg-clay);
+  background: #f4ece0;
 }
 
 .search input {
@@ -491,5 +571,139 @@ onMounted(() => {
 
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+</style>
+
+<style>
+.notify-popover {
+  padding: 0 !important;
+  border: 1px solid #e6ded1 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 16px 40px rgba(58, 44, 31, 0.14) !important;
+  background: #fffcf7 !important;
+}
+
+.notify-popover .notify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 11px;
+  border-bottom: 1px solid #f0e9de;
+}
+
+.notify-popover .notify-head b {
+  display: block;
+  font-size: 13px;
+  color: #3b342d;
+}
+
+.notify-popover .notify-head span {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #958a7d;
+}
+
+.notify-popover .notify-refresh {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e6ded1;
+  border-radius: 7px;
+  background: transparent;
+  color: #8a7d6e;
+  cursor: pointer;
+}
+
+.notify-popover .notify-refresh:hover {
+  color: #b5663c;
+  background: #f7f0e6;
+}
+
+.notify-popover .notify-list {
+  padding: 8px;
+}
+
+.notify-popover .notify-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b6259;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notify-popover .notify-item:hover {
+  background: #f7f0e6;
+}
+
+.notify-popover .notify-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.notify-popover .notify-icon.tone-clay {
+  color: #b5663c;
+  background: rgba(181, 102, 60, 0.12);
+}
+
+.notify-popover .notify-icon.tone-amber {
+  color: #a77a33;
+  background: rgba(167, 122, 51, 0.13);
+}
+
+.notify-popover .notify-icon.tone-green {
+  color: #6e8b6b;
+  background: rgba(110, 139, 107, 0.13);
+}
+
+.notify-popover .notify-icon.tone-red {
+  color: #b34b45;
+  background: rgba(179, 75, 69, 0.12);
+}
+
+.notify-popover .notify-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.notify-popover .notify-main b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #3b342d;
+}
+
+.notify-popover .notify-main small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #958a7d;
+}
+
+.notify-popover .notify-empty {
+  margin: 0;
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: #958a7d;
+}
+
+.notify-popover .notify-foot {
+  margin: 0;
+  padding: 10px 16px 12px;
+  border-top: 1px solid #f0e9de;
+  font-size: 10.5px;
+  color: #a79b8c;
 }
 </style>

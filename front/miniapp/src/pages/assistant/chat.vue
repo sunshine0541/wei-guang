@@ -141,15 +141,18 @@
     </scroll-view>
 
     <view class="input-bar">
-      <input
-        v-model="input"
-        class="wg-input chat-input"
-        maxlength="500"
-        confirm-type="send"
-        placeholder="说说您需要什么帮助"
-        @confirm="send"
-      />
-      <view class="wg-btn send-btn" :class="{ 'wg-btn-disabled': loading }" @click="send">发送</view>
+      <view class="ai-disclaimer">AI 识别可能存在误差，请仔细检查后再发布</view>
+      <view class="input-row">
+        <input
+          v-model="input"
+          class="wg-input chat-input"
+          maxlength="500"
+          confirm-type="send"
+          placeholder="说说您需要什么帮助"
+          @confirm="send"
+        />
+        <view class="wg-btn send-btn" :class="{ 'wg-btn-disabled': loading }" @click="send">发送</view>
+      </view>
     </view>
   </view>
 </template>
@@ -498,10 +501,14 @@ export default {
 
 <style scoped>
 .assistant-page {
-  padding-bottom: 190rpx;
+  --assistant-footer-h: 104px;
+  padding-bottom: calc(var(--assistant-footer-h) + env(safe-area-inset-bottom));
+}
+.assistant-page.mode-elder {
+  --assistant-footer-h: 118px;
 }
 .chat-scroll {
-  height: calc(100vh - 210rpx);
+  height: calc(100vh - var(--assistant-footer-h) - 24px - env(safe-area-inset-bottom));
 }
 .intro-title {
   display: block;
@@ -520,6 +527,7 @@ export default {
 .msg-row {
   display: flex;
   margin-bottom: 12px;
+  animation: wg-bubble-in 260ms var(--wg-ease-out) both;
 }
 .msg-row.user {
   justify-content: flex-end;
@@ -623,11 +631,23 @@ export default {
   left: 0;
   right: 0;
   bottom: 0;
+  background-color: var(--wg-bg);
+  border-top: 1px solid var(--wg-line);
+}
+.ai-disclaimer {
+  padding: 7px var(--wg-gap);
+  background-color: var(--wg-surface3);
+  border-bottom: 1px solid var(--wg-line);
+  color: var(--wg-text-weak);
+  font-size: var(--wg-font-sm);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+}
+.input-row {
   display: flex;
   align-items: center;
   padding: 10px var(--wg-gap) calc(10px + env(safe-area-inset-bottom));
-  background-color: var(--wg-bg);
-  border-top: 1px solid var(--wg-line);
 }
 .chat-input {
   flex: 1;
